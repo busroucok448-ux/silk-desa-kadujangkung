@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SILK Desa Kadujangkung</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef3f7;
+      color: #183047;
+    }
+    header {
+      background: #14532d;
+      color: white;
+      padding: 24px 16px;
+      text-align: center;
+    }
+    header h2 { margin: 0 0 8px; }
+    .container {
+      max-width: 430px;
+      margin: 35px auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px #0001;
+    }
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #ccd5dc; }
+    button {
+      border: 0;
+      background: #15803d;
+      color: white;
+      font-weight: bold;
+    }
+    #pesan { margin-top: 15px; line-height: 1.5; }
+    .hidden { display: none; }
+    footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+      margin: 30px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>SILK DESA</h2>
+    <div>Sistem Informasi Laporan Keuangan Desa</div>
+    <div>Desa Kadujangkung</div>
+    <div>Kecamatan Mekarjaya - Kabupaten Pandeglang</div>
+  </header>
+
+  <main class="container">
+    <section class="card" id="login">
+      <h3>Login Pengguna</h3>
+      <p>Silakan masuk menggunakan akun resmi Anda.</p>
+      <form id="formLogin">
+        <input id="email" type="email"
+          placeholder="Alamat email" required>
+        <input id="password" type="password"
+          placeholder="Kata sandi" required>
+        <button type="submit">MASUK</button>
+      </form>
+      <div id="pesan"></div>
+    </section>
+
+    <section class="card hidden" id="dashboard">
+      <h3>Selamat Datang</h3>
+      <p id="nama"></p>
+      <p id="jabatan"></p>
+      <p>Akun Anda berhasil masuk ke SILK Desa.</p>
+      <button id="logout">KELUAR</button>
+    </section>
+  </main>
+
+  <footer>
+    Pemerintah Desa Kadujangkung<br>
+    SILK Desa © 2026
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "ISI_PROJECT_URL";
+    const SUPABASE_KEY = "ISI_PUBLISHABLE_KEY";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const pesan = document.getElementById("pesan");
+
+    document.getElementById("formLogin")
+      .addEventListener("submit", async function(e) {
+        e.preventDefault();
+        pesan.textContent = "Memeriksa akun...";
+
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+
+        const { data, error } = await db.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) {
+          pesan.textContent = "Login gagal: " + error.message;
+          return;
+        }
+
+        const { data: profile, error: profileError } = await db
+          .from("profiles")
+          .select("full_name, role, is_active")
+          .eq("id", data.user.id)
+          .single();
+
+        if (profileError || !profile) {
+          await db.auth.signOut();
+          pesan.textContent = "Profil pengguna tidak ditemukan.";
+          return;
+        }
+
+        if (profile.is_active !== true) {
+          await db.auth.signOut();
+          pesan.textContent = "Akun belum diaktifkan.";
+          return;
+        }
+
+        document.getElementById("nama").textContent =
+          "Nama: " + profile.full_name;
+        document.getElementById("jabatan").textContent =
+          "Hak akses: " + profile.role;
+
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+      });
+
+    document.getElementById("logout")
+      .addEventListener("click", async function() {
+        await db.auth.signOut();
+        location.reload();
+      });
+  </script>
+</body>
+</html>
